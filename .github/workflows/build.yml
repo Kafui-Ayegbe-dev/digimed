@@ -17,8 +17,8 @@ permissions:
 jobs:
   build:
     name: Build
-    runs-on: medplum-build-16core
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       pull-requests: write
     strategy:
@@ -80,8 +80,8 @@ jobs:
 
   preview:
     name: Deploy previews
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork }}
-    runs-on: medplum-build-16core
+    if: ${{ github.repository_owner == 'medplum' && github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [build]
     permissions:
@@ -263,8 +263,8 @@ jobs:
 
   eslint:
     name: Run eslint
-    runs-on: medplum-build-16core
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: [build]
     env:
       SECRETS_TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -346,8 +346,8 @@ jobs:
 
   test:
     name: Run tests
-    runs-on: medplum-build-16core
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     needs: [build]
     strategy:
       matrix:
@@ -453,7 +453,7 @@ jobs:
         # Skip on fork PRs (SONAR_TOKEN is unavailable to forks). Still runs on push to
         # main and merge_group; for pull_request events, only runs when the PR head is on
         # this repo rather than a fork.
-        if: ${{ !github.event.pull_request.head.repo.fork && matrix.node-version == 22 && matrix.pg-version == 14 && matrix.redis-version == 7 }}
+        if: ${{ github.repository_owner == 'medplum' && !github.event.pull_request.head.repo.fork && matrix.node-version == 22 && matrix.pg-version == 14 && matrix.redis-version == 7 }}
         uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -461,8 +461,8 @@ jobs:
 
   test-examples:
     name: Run example tests
-    runs-on: medplum-build-16core
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: [build]
     strategy:
       matrix:
@@ -514,8 +514,8 @@ jobs:
 
   e2e:
     name: Run e2e tests
-    runs-on: medplum-build-16core
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: [build]
     strategy:
       matrix:
@@ -541,7 +541,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
         ports:
-          - 5432:5432
+          - 15432:5432 # matches packages/server/medplum.config.json
       redis:
         image: redis:${{ matrix.redis-version }}
         command: redis-server --requirepass medplum
@@ -592,12 +592,12 @@ jobs:
           echo "TURBO_CACHE=remote:rw" >> $GITHUB_ENV
       - name: Wait for PostgreSQL
         run: |
-          until pg_isready -h localhost -p 5432; do
+          until pg_isready -h localhost -p 15432; do
             echo "Waiting for postgres..."
             sleep 2
           done
       - name: Run additional setup SQL
-        run: PGPASSWORD=medplum psql -h localhost -U medplum -d medplum -f ./postgres/init_test.sql
+        run: PGPASSWORD=medplum psql -h localhost -p 15432 -U medplum -d medplum -f ./postgres/init_test.sql
         env:
           PGPASSWORD: medplum
       - name: Install playwright
@@ -682,8 +682,8 @@ jobs:
 
   build-docs:
     name: Build the docs
-    runs-on: medplum-build-16core
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       pull-requests: write
     env:
