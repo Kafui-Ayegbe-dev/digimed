@@ -541,7 +541,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
         ports:
-          - 5432:5432
+          - 15432:5432 # matches packages/server/medplum.config.json
       redis:
         image: redis:${{ matrix.redis-version }}
         command: redis-server --requirepass medplum
@@ -592,12 +592,12 @@ jobs:
           echo "TURBO_CACHE=remote:rw" >> $GITHUB_ENV
       - name: Wait for PostgreSQL
         run: |
-          until pg_isready -h localhost -p 5432; do
+          until pg_isready -h localhost -p 15432; do
             echo "Waiting for postgres..."
             sleep 2
           done
       - name: Run additional setup SQL
-        run: PGPASSWORD=medplum psql -h localhost -U medplum -d medplum -f ./postgres/init_test.sql
+        run: PGPASSWORD=medplum psql -h localhost -p 15432 -U medplum -d medplum -f ./postgres/init_test.sql
         env:
           PGPASSWORD: medplum
       - name: Install playwright
