@@ -34,7 +34,7 @@
     "@types/pg": "8.23.1",
     "@types/unzipper": "0.10.11",
     "csv-parser": "3.2.1",
-    "fast-xml-parser": "5.11.2",
+    "fast-xml-parser": "5.12.1",
     "fhirpath": "5.2.0",
     "mkdirp": "3.0.1",
     "node-stream-zip": "1.16.0",
